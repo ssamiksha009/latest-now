@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select - Apollo Tyres R&D</title>
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/select.css">
+</head>
+
+<body>
+    <header class="main-header">
+        <div class="logo-container">
+            <img src="/images/Apollo-Tyres-Logo.png" alt="Apollo Tyres Logo" class="logo"
+                onclick="window.location.href='/index.html'" style="cursor: pointer;">
+        </div>
+        <h1 class="header-title">Tyre Virtualization Tool</h1>
+        <button id="logoutBtn" class="logout-button">Logout</button>
+    </header>
+
+    <main>
+        <div id="protocol-title" class="protocol-title"></div>
+        <div id="data-container">
+            <!-- Add FTire table -->
+            <table id="ftireTable" class="data-table" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>S.No</th>
+                        <th>Test</th>
+                        <th>Load (N)</th>
+                        <th>IP (Kpa)</th>
+                        <th>Speed (kmph)</th>
+                        <th>Longitudinal Slip (%)</th>
+                        <th>Slip Angle (deg)</th>
+                        <th>Inclination Angle (deg)</th>
+                        <th>Cleat Orientation (deg)</th>
+                        <th>Status</th>
+                        <th>Run</th>
+                        <th>Tydex</th>
+                    </tr>
+                </thead>
+                <tbody id="ftireTableBody"></tbody>
+            </table>
+
+            <!-- Add CDTire table -->
+            <table id="cdtireTable" class="data-table" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>No of Tests</th>
+                        <th>Test Name</th>
+                        <th>Inflation Pressure [bar]</th>
+                        <th>Velocity [km/h]</th>
+                        <th>Preload [N]</th>
+                        <th>Camber [Deg]</th>
+                        <th>Slip Angle [deg]</th>
+                        <th>Displacement [mm]</th>
+                        <th>Slip range [%]</th>
+                        <th>Cleat</th>
+                        <th>Road Surface</th>
+                        <th>Status</th>
+                        <th>Run</th>
+                        <th>Tydex</th>
+                    </tr>
+                </thead>
+                <tbody id="cdtireTableBody"></tbody>
+            </table>
+
+            <!-- For MF 6.2 Data -->
+            <table id="mf62Table" class="data-table" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Number of Tests</th>
+                        <th>Tests</th>
+                        <th>Inflation Pressure [PSI]</th>
+                        <th>Loads[Kg]</th>
+                        <th>Inclination Angle[°]</th>
+                        <th>Slip Angle[°]</th>
+                        <th>Slip Ratio [%]</th>
+                        <th>Test Velocity [Kmph]</th>
+                        <th>Status</th>
+                        <th>Run</th>
+                        <th>Tydex</th>
+                    </tr>
+                </thead>
+                <tbody id="mf62TableBody"></tbody>
+            </table>
+
+            <!-- For MF 5.2 Data -->
+            <table id="mf52Table" class="data-table" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Number Of Tests</th>
+                        <th>Tests</th>
+                        <th>Inflation Pressure [PSI]</th>
+                        <th>Loads[Kg]</th>
+                        <th>Inclination Angle[°]</th>
+                        <th>Slip Angle[°]</th>
+                        <th>Slip Ratio [%]</th>
+                        <th>Test Velocity [Kmph]</th>
+                        <th>Status</th>
+                        <th>Run</th>
+                        <th>Tydex</th>
+                    </tr>
+                </thead>
+                <tbody id="mf52TableBody"></tbody>
+            </table> <!-- Add Custom table -->
+            <table id="customTable" class="data-table" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>No of Tests</th>
+                        <th>Tests</th>
+                        <th>Inflation Pressure [PSI]</th>
+                        <th>Loads [Kg]</th>
+                        <th>Inclination Angle [°]</th>
+                        <th>Slip Angle [°]</th>
+                        <th>Slip Ratio [%]</th>
+                        <th>Test Velocity [Kmph]</th>
+                        <th>Cleat Orientation [°]</th>
+                        <th>Displacement [mm]</th>
+                        <th>Status</th>
+                        <th>Run</th>
+                        <th>Tydex</th>
+                    </tr>
+                </thead>
+                <tbody id="customTableBody"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- 🔵 Tydex History Sidebar (shows previously generated files for any protocol) -->
+    <aside id="tydex-sidebar" class="panel">
+      <h3>Previously Generated Tydex</h3>
+      <div id="tydex-list" class="tydex-list"></div>
+      <div class="tydex-preview">
+        <h4 id="tydex-preview-title">Preview</h4>
+        <textarea id="tydex-preview-box" readonly rows="18" style="width:100%;"></textarea>
+      </div>
+    </aside>
+
+    <footer>
+        <button id="completeProjectBtn" class="submit-button">Complete Project</button>
+        <button id="markInProgressBtn" class="submit-button" style="margin-left:12px;background:#ffc107;color:#000;">
+            Mark project as In Progress
+        </button>
+    </footer>
+    <script src="/js/select.js"></script>
+    <script>
+  // Helper: get projectId from query (?projectId=123) or from your existing selection logic
+  function getProjectIdFromURL() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('projectId');
+  }
+
+  async function loadTydexList(projectId) {
+    const listEl = document.getElementById('tydex-list');
+    listEl.innerHTML = 'Loading...';
+    try {
+      const res = await fetch(`/api/tydex/${projectId}`);
+      const files = await res.json();
+      if (!Array.isArray(files) || files.length === 0) {
+        listEl.innerHTML = '<div style="color:#64748b">No previously generated files.</div>';
+        return;
+      }
+      listEl.innerHTML = '';
+      files.forEach(f => {
+        const item = document.createElement('div');
+        item.className = 'tydex-item';
+        item.innerHTML = `
+          <div>
+            <div><strong>${f.filename}</strong></div>
+            <small>${f.protocol} • ${new Date(f.created_at).toLocaleString()}</small>
+          </div>
+          <button class="btn btn-sm" data-id="${f.id}">Open</button>
+        `;
+        item.querySelector('button').addEventListener('click', () => previewTydex(projectId, f.id, f.filename));
+        listEl.appendChild(item);
+      });
+    } catch (e) {
+      console.error(e);
+      listEl.innerHTML = '<div style="color:#b91c1c">Failed to load files</div>';
+    }
+  }
+
+  async function previewTydex(projectId, id, filename) {
+    const titleEl = document.getElementById('tydex-preview-title');
+    const boxEl = document.getElementById('tydex-preview-box');
+    titleEl.textContent = `Preview — ${filename}`;
+    boxEl.value = 'Loading...';
+    try {
+      const res = await fetch(`/api/tydex/${projectId}/${id}`);
+      const data = await res.json();
+      if (data && data.content) {
+        boxEl.value = data.content;
+      } else {
+        boxEl.value = 'No content';
+      }
+    } catch (e) {
+      console.error(e);
+      boxEl.value = 'Failed to load content';
+    }
+  }
+
+  // Also allow resuming inputs/matrix for IN-PROGRESS via your existing "Show inputs" button.
+  // This reuses the same flow you already have for Completed, but hits /api/drafts instead.
+  async function loadDraft(projectId, protocol) {
+    const res = await fetch(`/api/drafts/${projectId}/${encodeURIComponent(protocol)}`);
+    if (res.status === 404) {
+      alert('No saved draft for this protocol yet.');
+      return;
+    }
+    const draft = await res.json();
+    // TODO: open your modal and fill with draft.inputs_json and draft.matrix_json
+    // Example:
+    // openInputsModal(draft.inputs_json, draft.matrix_json);
+    console.log('Draft loaded:', draft);
+  }
+
+  // On page load
+  document.addEventListener('DOMContentLoaded', () => {
+    const projectId = getProjectIdFromURL();
+    if (!projectId) return; // your page likely enforces selecting a project first
+    loadTydexList(projectId);
+
+    // If you have a "Show Previous Inputs" button for IN-PROGRESS:
+    const showInputsBtn = document.getElementById('show-previous-inputs'); // existing or add one
+    if (showInputsBtn) {
+      showInputsBtn.addEventListener('click', () => {
+        const protocol = document.getElementById('current-protocol').value; // or however you track it
+        loadDraft(projectId, protocol);
+      });
+    }
+  });
+</script>
+
+<script>
+// When select.html opens, also try to load current protocol draft automatically (if you track it)
+document.addEventListener('DOMContentLoaded', async () => {
+  const projectId = getProjectIdFromURL();
+  if (!projectId) return;
+
+  // You already have: loadTydexList(projectId);
+
+  // Optional: if you track "last used protocol" per project in DB, fetch it and auto-load draft
+  // Otherwise, you can show a small banner "Resume your last draft from the sidebar or click 'Show Previous Inputs'".
+});
+</script>
+
+
+</body>
+
+</html>
